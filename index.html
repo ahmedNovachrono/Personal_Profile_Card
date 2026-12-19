@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Profile Card</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #eef2ff; --card: #fff; --text: #18233b;
+      --muted: #52627c; --accent: #5145cd; --chip: #eeecff;
+      --border: #dce1ee; --glow: #c9d8ff;
+      --gradient: linear-gradient(120deg, #3447b5, #7253d5 65%, #a655c5);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --background: #101524; --card: #1c2437; --text: #f1f4ff;
+      --muted: #b7c3dc; --accent: #b3aaff; --chip: #302b56;
+      --border: #35415a; --glow: #29234e;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; min-height: 100svh;
+      display: grid; place-items: center; padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: radial-gradient(ellipse at top left, var(--glow), transparent 65%), var(--background);
+    }
+    button, input { font: inherit; }
+    button, label[for="flip"] { cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, label:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 3px;
+    }
+    .flip-input {
+      position: absolute; width: 1px; height: 1px; opacity: 0;
+    }
+    .scene { width: min(100%, 420px); perspective: 1200px; }
+    .card {
+      position: relative; transform-style: preserve-3d;
+      transition: transform .7s cubic-bezier(.2,.65,.25,1);
+    }
+    .flip-input:checked ~ .scene .card { transform: rotateY(180deg); }
+    .flip-input:focus-visible ~ .scene .flip-label { outline: 3px solid white; outline-offset: 3px; }
+    .face {
+      border: 1px solid var(--border); border-radius: 24px;
+      overflow: hidden; background: var(--card);
+      box-shadow: 0 20px 55px #10152b20;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    }
+    .front { position: relative; }
+    .back {
+      position: absolute; inset: 0; transform: rotateY(180deg);
+      display: flex; flex-direction: column;
+    }
+    .cover {
+      height: 110px; position: relative;
+      background: var(--gradient) center / cover no-repeat;
+      cursor: pointer;
+    }
+    .cover-trigger {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border: 0; background: transparent; padding: 0;
+    }
+    .toolbar {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; pointer-events: none;
+    }
+    .toolbar > * { pointer-events: auto; }
+    .icon-button, .flip-label {
+      display: inline-grid; place-items: center; width: 34px; height: 34px;
+      border: 1px solid #ffffff75; border-radius: 50%;
+      background: #24214c55; color: white; padding: 0;
+    }
+    .icon-button:hover, .flip-label:hover { background: #24214c99; }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .details { padding: 0 28px 24px; }
+    .avatar {
+      width: 76px; height: 76px; display: grid; place-items: center;
+      margin-top: -38px; border: 4px solid var(--card); border-radius: 50%;
+      background: var(--chip) center / cover no-repeat;
+      color: var(--accent); font-size: 1.5rem; font-weight: 700;
+      position: relative; padding: 0; overflow: hidden;
+    }
+    h1 { margin: 14px 0 4px; font-size: 1.8rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .role { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+    .skills { margin-top: 24px; }
+    h2 { margin: 0 0 12px; font-size: 1rem; }
+    .skill-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+    .skill-list li {
+      border-radius: 999px; padding: 7px 12px; color: var(--accent);
+      background: var(--chip); font-size: .9rem; font-weight: 600; overflow-wrap: anywhere;
+    }
+    .socials { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .socials:not(:empty) { margin-top: 20px; }
+    .socials a {
+      display: grid; place-items: center; width: 36px; height: 36px;
+      border-radius: 50%; background: var(--chip); color: var(--accent);
+    }
+    .back-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: var(--gradient); color: white;
+    }
+    .edit-form {
+      padding: 16px 20px; overflow-y: auto; min-height: 0; display: grid; gap: 12px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .edit-form::-webkit-scrollbar, dialog::-webkit-scrollbar { display: none; }
+    dialog { scrollbar-width: none; }
+    .edit-form h2 { margin: 0; }
+    .field { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; }
+    input:where(:not([type="checkbox"]):not([type="range"]):not([type="file"])) {
+      width: 100%; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--card); color: var(--text); padding: 8px 10px;
+    }
+    .skill-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .edit-chip {
+      position: relative; display: flex; align-items: center;
+      padding: 7px 22px 7px 8px; border-radius: 14px; background: var(--chip);
+    }
+    .edit-chip input:not([type]) {
+      width: 100px; min-width: 0; border: 0; padding: 3px; background: transparent;
+      color: var(--accent); font-size: .9rem;
+    }
+    .remove-skill {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+      display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+      color: var(--accent); background: transparent;
+    }
+    .remove-skill svg { width: 13px; height: 13px; }
+    .add-skill {
+      width: 32px; height: 32px; display: grid; place-items: center;
+      padding: 0; border: 1px solid var(--border); border-radius: 50%;
+      background: var(--chip); color: var(--accent);
+    }
+    .file-picker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .file-picker label { cursor: pointer; }
+    .file-picker input {
+      position: absolute; width: 1px; height: 1px; opacity: 0;
+    }
+    .file-picker input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+    #file-name { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .links-fields { display: grid; gap: 6px; }
+    .action {
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px;
+      background: var(--chip); color: var(--accent); font-weight: 600;
+    }
+    .primary { background: #5145cd; color: white; border-color: #5145cd; }
+    dialog {
+      border: 1px solid var(--border); border-radius: 18px;
+      background: var(--card); color: var(--text); padding: 20px;
+      width: min(440px, calc(100% - 32px)); max-height: 90vh; overflow: auto;
+    }
+    dialog::backdrop { background: #101524b3; }
+    #viewer { width: min(1100px, calc(100% - 32px)); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .dialog-head h2 { margin: 0; }
+    .dialog-head .icon-button { color: var(--text); border-color: var(--border); background: var(--chip); }
+    #full-image { display: block; width: 100%; max-height: 65vh; object-fit: contain; border-radius: 8px; }
+    #crop-canvas {
+      display: block; width: 100%; height: auto; border-radius: 8px;
+      background: var(--chip); touch-action: none; cursor: grab;
+    }
+    #crop-canvas:active { cursor: grabbing; }
+    .crop-controls { display: grid; gap: 10px; margin-top: 12px; }
+    .crop-controls p { margin: 0; color: var(--muted); font-size: .85rem; }
+    .crop-controls input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    #notice { font-size: .8rem; color: var(--muted); min-height: 1em; }
+    @media (prefers-reduced-motion: reduce) {
+      .card { transition-duration: .01ms; }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15a8 8 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 20 4-1 12-12-4-4L4 15Z M13 6l4 4"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M3 8a9 9 0 0 1 15-2l3 3m0-5v5h-5M21 16a9 9 0 0 1-15 2l-3-3m0 5v-5h5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1-4-2-6-3m12 5v-4a4 4 0 0 0-1-3c4-.5 6-2 6-6a5 5 0 0 0-1-3c0-1 0-3-1-4l-4 2a15 15 0 0 0-5 0L5 1C4 2 4 4 5 5a5 5 0 0 0-1 3c0 4 2 5.5 6 6a4 4 0 0 0-1 3v4"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M5 9v11M5 4v1m5 15V9m0 5c0-6 9-6 9 0v6"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M4 4h4l12 16h-4ZM20 4 5 20"/></symbol>
+    <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+  </svg>
+  <input class="flip-input" id="flip" type="checkbox" aria-label="Show profile editor">
+  <main class="scene">
+    <div class="card">
+      <article class="face front" id="front">
+        <div class="cover" id="cover">
+          <button class="cover-trigger" id="edit-cover" title="Edit cover image" aria-label="Edit cover image"></button>
+          <div class="toolbar">
+            <button class="icon-button theme-button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg><use href="#i-moon"/></svg></button>
+            <label class="flip-label" for="flip" title="Edit profile"><svg><use href="#i-flip"/></svg></label>
+          </div>
+        </div>
+        <div class="details">
+          <button class="avatar" id="avatar" title="View or edit profile image" aria-label="View or edit profile image">YN</button>
+          <h1 id="name">Your Name</h1>
+          <p class="role" id="role">Your Role</p>
+          <section class="skills" aria-labelledby="skills-title">
+            <h2 id="skills-title">Technical Skills</h2>
+            <ul class="skill-list" id="skills"><li>Skill One</li><li>Skill Two</li><li>Skill Three</li></ul>
+          </section>
+          <nav class="socials" id="socials" aria-label="Social media"></nav>
+        </div>
+      </article>
+      <section class="face back" id="back" inert aria-label="Profile editor">
+        <header class="back-header">
+          <button class="icon-button theme-button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg><use href="#i-moon"/></svg></button>
+          <label class="flip-label" for="flip" title="Show profile"><svg><use href="#i-flip"/></svg></label>
+        </header>
+        <form class="edit-form" id="profile-form">
+          <h2>Edit profile</h2>
+          <label class="field">Name<input id="edit-name" maxlength="60" required></label>
+          <label class="field">Role<input id="edit-role" maxlength="80" required></label>
+          <div class="field">Technical skills
+            <div class="skill-editor" id="skill-editor">
+              <button class="add-skill" id="add-skill" type="button" title="Add skill" aria-label="Add skill"><svg><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+          <div class="field">Social links
+            <div class="links-fields" id="link-fields"></div>
+          </div>
+          <button class="action primary" type="submit">Save profile</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <dialog id="viewer" aria-label="Full profile image">
+    <div class="dialog-head">
+      <h2>Profile image</h2>
+      <div style="display:flex;gap:8px">
+        <button class="icon-button" id="view-edit" title="Edit image" aria-label="Edit image"><svg><use href="#i-edit"/></svg></button>
+        <button class="icon-button" id="view-close" aria-label="Close image"><svg><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <img id="full-image" alt="Full profile image" hidden>
+    <p id="no-image">No profile image yet. Use the edit icon to choose one.</p>
+  </dialog>
+  <dialog id="crop-dialog" aria-label="Edit image">
+    <div class="dialog-head">
+      <h2 id="crop-title">Edit image</h2>
+      <button class="icon-button" id="crop-close" aria-label="Cancel image editing"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <canvas id="crop-canvas" width="360" height="360" aria-label="Image crop preview"></canvas>
+    <div class="crop-controls">
+      <p>Choose a photo, drag the preview to position it, and adjust the zoom.</p>
+      <div class="file-picker">
+        <input id="file" type="file" accept="image/*">
+        <label class="action" for="file">Choose image</label>
+        <span id="file-name">No file selected</span>
+      </div>
+      <label class="field">Zoom<input id="zoom" type="range" min="1" max="4" step=".01" value="1"></label>
+      <div id="notice" role="status"></div>
+      <div class="actions">
+        <button class="action" id="remove-image">Remove image</button>
+        <button class="action primary" id="apply-crop">Apply crop</button>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    const $ = id => document.getElementById(id);
+    const platforms = [
+      ["github", "GitHub"], ["linkedin", "LinkedIn"], ["instagram", "Instagram"],
+      ["x", "X"], ["web", "Website"]
+    ];
+    const defaults = {
+      name: "Your Name", role: "Your Role", skills: ["Skill One", "Skill Two", "Skill Three"],
+      links: {}, avatar: null, cover: null
+    };
+    let profile = structuredClone(defaults);
+    try {
+      const saved = JSON.parse(localStorage.getItem("profile-card-v2") || "null");
+      if (saved) profile = { ...profile, ...saved };
+    } catch (_) {}
+    function persist() {
+      try { localStorage.setItem("profile-card-v2", JSON.stringify(profile)); }
+      catch (_) { alert("Browser storage is full or unavailable. Changes will last until this page closes."); }
+    }
+    function icon(id) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS(svg.namespaceURI, "use");
+      use.setAttribute("href", "#i-" + id);
+      svg.append(use);
+      return svg;
+    }
+    function render() {
+      $("name").textContent = profile.name;
+      $("role").textContent = profile.role;
+      $("skills").replaceChildren(...profile.skills.map(skill => {
+        const li = document.createElement("li"); li.textContent = skill; return li;
+      }));
+      const avatar = $("avatar");
+      avatar.textContent = profile.avatar ? "" : profile.name.trim().split(/\s+/).slice(0, 2).map(word => word[0] || "").join("").toUpperCase();
+      avatar.style.backgroundImage = profile.avatar ? 'url("' + profile.avatar.crop + '")' : "";
+      $("cover").style.backgroundImage = profile.cover
+        ? 'url("' + profile.cover.crop + '")' : "var(--gradient)";
+      $("socials").replaceChildren();
+      platforms.forEach(([key, label]) => {
+        const url = profile.links[key];
+        if (!url) return;
+        const a = document.createElement("a");
+        a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+        a.title = label; a.setAttribute("aria-label", label); a.append(icon(key));
+        $("socials").append(a);
+      });
+    }
+    platforms.forEach(([key, label]) => {
+      const input = document.createElement("input");
+      input.type = "url"; input.id = "link-" + key;
+      input.placeholder = label + " URL"; input.setAttribute("aria-label", label + " URL");
+      $("link-fields").append(input);
+    });
+    function addSkill(value = "", focus = false) {
+      const chip = document.createElement("div");
+      chip.className = "edit-chip";
+      const input = document.createElement("input");
+      input.value = value; input.maxLength = 35; input.placeholder = "Skill";
+      input.setAttribute("aria-label", "Skill name");
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "remove-skill";
+      remove.title = "Remove skill"; remove.setAttribute("aria-label", "Remove skill");
+      remove.append(icon("close"));
+      remove.onclick = () => { chip.remove(); $("add-skill").focus(); };
+      chip.append(input, remove);
+      $("skill-editor").insertBefore(chip, $("add-skill"));
+      if (focus) input.focus();
+    }
+    $("add-skill").onclick = () => addSkill("", true);
+    function fillEditor() {
+      $("edit-name").value = profile.name;
+      $("edit-role").value = profile.role;
+      $("skill-editor").querySelectorAll(".edit-chip").forEach(chip => chip.remove());
+      profile.skills.forEach(skill => addSkill(skill));
+      platforms.forEach(([key]) => $("link-" + key).value = profile.links[key] || "");
+    }
+    $("flip").addEventListener("change", () => {
+      const editing = $("flip").checked;
+      if (editing) fillEditor();
+      $("front").inert = editing;
+      $("back").inert = !editing;
+    });
+    $("profile-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const links = {};
+      for (const [key] of platforms) {
+        const input = $("link-" + key);
+        input.setCustomValidity("");
+        const value = input.value.trim();
+        if (!value) continue;
+        try {
+          const url = new URL(value);
+          if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+          links[key] = url.href;
+        } catch (_) {
+          input.setCustomValidity("Enter a full http or https URL.");
+          input.reportValidity(); return;
+        }
+      }
+      const name = $("edit-name").value.trim(), role = $("edit-role").value.trim();
+      const skills = Array.from($("skill-editor").querySelectorAll(".edit-chip input"),
+        input => input.value.trim()).filter(Boolean);
+      if (!name || !role) return;
+      Object.assign(profile, { name, role, skills, links });
+      persist(); render();
+      $("flip").checked = false; $("flip").dispatchEvent(new Event("change"));
+    });
+    $("link-fields").addEventListener("input", event => event.target.setCustomValidity(""));
+    function setTheme(dark) {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.querySelectorAll(".theme-button").forEach(button => {
+        button.querySelector("use").setAttribute("href", dark ? "#i-sun" : "#i-moon");
+        button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+        button.title = dark ? "Light mode" : "Dark mode";
+      });
+    }
+    let theme;
+    try { theme = localStorage.getItem("profile-theme"); } catch (_) {}
+    setTheme(theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
+    document.querySelectorAll(".theme-button").forEach(button => button.onclick = () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      setTheme(dark);
+      try { localStorage.setItem("profile-theme", dark ? "dark" : "light"); } catch (_) {}
+    });
+
+    const viewer = $("viewer"), cropDialog = $("crop-dialog"), canvas = $("crop-canvas");
+    const ctx = canvas.getContext("2d");
+    let target = "avatar", image = null, zoom = 1, panX = 0, panY = 0, drag = null, loadId = 0;
+    function showViewer() {
+      const item = profile.avatar;
+      $("full-image").hidden = !item;
+      $("no-image").hidden = !!item;
+      if (item) $("full-image").src = item.original;
+      viewer.showModal();
+    }
+    $("avatar").onclick = showViewer;
+    $("view-close").onclick = () => viewer.close();
+    $("view-edit").onclick = () => { viewer.close(); openCrop("avatar"); };
+    function backdropClose(dialog) {
+      dialog.addEventListener("click", event => {
+        if (event.target !== dialog) return;
+        const r = dialog.getBoundingClientRect();
+        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+      });
+    }
+    backdropClose(viewer); backdropClose(cropDialog);
+    viewer.addEventListener("click", event => {
+      if (event.target === viewer || event.target === $("no-image")) viewer.close();
+    });
+    function draw(output = ctx, width = canvas.width, height = canvas.height) {
+      if (!image) { output.clearRect(0, 0, width, height); return; }
+      const scale = Math.max(width / image.width, height / image.height) * zoom;
+      const w = image.width * scale, h = image.height * scale;
+      const maxX = (w - width) / 2, maxY = (h - height) / 2;
+      panX = Math.max(-maxX, Math.min(maxX, panX));
+      panY = Math.max(-maxY, Math.min(maxY, panY));
+      output.drawImage(image, (width - w) / 2 + panX, (height - h) / 2 + panY, w, h);
+    }
+    function loadSource(src) {
+      const id = ++loadId;
+      const img = new Image();
+      img.onload = () => {
+        if (id !== loadId) return;
+        image = img; zoom = 1; panX = 0; panY = 0; $("zoom").value = 1;
+        $("notice").textContent = ""; draw();
+      };
+      img.onerror = () => { if (id === loadId) $("notice").textContent = "Unable to open that image."; };
+      img.src = src;
+    }
+    function openCrop(kind) {
+      target = kind; image = null; drag = null; ++loadId;
+      canvas.width = 360; canvas.height = kind === "avatar" ? 360 : 94;
+      $("crop-title").textContent = kind === "avatar" ? "Edit profile image" : "Edit cover image";
+      $("file").value = ""; $("file-name").textContent = "No file selected";
+      $("zoom").value = 1; $("notice").textContent = "";
+      draw();
+      if (profile[kind]) loadSource(profile[kind].original);
+      cropDialog.showModal();
+    }
+    $("edit-cover").onclick = () => openCrop("cover");
+    $("cover").addEventListener("click", event => {
+      if (event.target === $("cover")) openCrop("cover");
+    });
+    $("crop-close").onclick = () => cropDialog.close();
+    $("file").onchange = () => {
+      const file = $("file").files[0];
+      if (!file) return;
+      $("file-name").textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = () => loadSource(reader.result);
+      reader.onerror = () => { $("notice").textContent = "Unable to read that file."; };
+      reader.readAsDataURL(file);
+    };
+    $("zoom").oninput = () => { zoom = Number($("zoom").value); draw(); };
+    canvas.addEventListener("pointerdown", event => {
+      if (!image) return;
+      drag = { x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (!drag) return;
+      const ratio = canvas.width / canvas.getBoundingClientRect().width;
+      panX += (event.clientX - drag.x) * ratio;
+      panY += (event.clientY - drag.y) * ratio;
+      drag = { x: event.clientX, y: event.clientY }; draw();
+    });
+    canvas.addEventListener("pointerup", () => drag = null);
+    canvas.addEventListener("pointercancel", () => drag = null);
+    $("apply-crop").onclick = () => {
+      if (!image) { $("notice").textContent = "Choose an image first."; return; }
+      const original = document.createElement("canvas");
+      const factor = Math.min(1, 1400 / Math.max(image.width, image.height));
+      original.width = Math.max(1, Math.round(image.width * factor));
+      original.height = Math.max(1, Math.round(image.height * factor));
+      const originalCtx = original.getContext("2d");
+      originalCtx.fillStyle = "#fff"; originalCtx.fillRect(0, 0, original.width, original.height);
+      originalCtx.drawImage(image, 0, 0, original.width, original.height);
+      const cropped = document.createElement("canvas");
+      cropped.width = target === "avatar" ? 640 : 840;
+      cropped.height = target === "avatar" ? 640 : 220;
+      const out = cropped.getContext("2d");
+      out.fillStyle = "#fff"; out.fillRect(0, 0, cropped.width, cropped.height);
+      const scale = cropped.width / canvas.width;
+      out.scale(scale, cropped.height / canvas.height);
+      draw(out);
+      profile[target] = { original: original.toDataURL("image/jpeg", .8), crop: cropped.toDataURL("image/jpeg", .85) };
+      persist(); render(); cropDialog.close();
+    };
+    $("remove-image").onclick = () => {
+      profile[target] = null; persist(); render(); cropDialog.close();
+    };
+    render();
+  </script>
+</body>
+</html>
